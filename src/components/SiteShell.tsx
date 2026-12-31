@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { MotionConfig } from "motion/react";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { MiniCart } from "./MiniCart";
@@ -35,13 +36,15 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-cream text-coffee">
-      <Header />
-      <MiniCart />
-      <main id="main-content" className="flex-1">
-        {children}
-      </main>
-      <Footer />
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div className="flex min-h-screen flex-col bg-cream text-coffee">
+        <Header />
+        <MiniCart />
+        <main id="main-content" className="flex-1">
+          {children}
+        </main>
+        <Footer />
+      </div>
+    </MotionConfig>
   );
 }

@@ -195,6 +195,13 @@ export function getProductById(id: string): ProductItem | undefined {
   return ALL_PRODUCTS.find((p) => p.id === id);
 }
 
+export function isValidProductId(id: string): boolean {
+  return (
+    ALL_PRODUCTS.some((p) => p.id === id) ||
+    FILTER_COFFEE_COMBOS.some((c) => c.id === id)
+  );
+}
+
 export const ABOUT_TEXT =
   "Surprise was created for people who love coffee in its many blends and brewing styles. Our aim is a subtle, well-balanced blend, graded, roasted and paired by blend experts and packed to keep it fresh.";
 

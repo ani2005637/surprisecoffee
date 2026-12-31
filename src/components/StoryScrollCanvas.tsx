@@ -89,8 +89,11 @@ export function StoryScrollCanvas() {
     const iw = img.naturalWidth;
     const ih = img.naturalHeight;
 
-    // Object-fit cover math for crisp desktop fill, slight right bias keeps subject framed cleanly
-    const scale = Math.max(cw / iw, ch / ih);
+    // Mobile/tablet canvas is 16:9 (exact match -> zero crop); desktop fills full viewport
+    const scale =
+      window.innerWidth < 1024
+        ? Math.min(cw / iw, ch / ih)
+        : Math.max(cw / iw, ch / ih);
     const dw = iw * scale;
     const dh = ih * scale;
     const dx = (cw - dw) * 0.5;
@@ -107,9 +110,17 @@ export function StoryScrollCanvas() {
     if (!canvas) return;
 
     const resize = () => {
+      const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
-      canvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
+      const w = rect.width > 0 ? rect.width : window.innerWidth;
+      const h =
+        rect.height > 0
+          ? rect.height
+          : window.innerWidth < 1024
+          ? (w * 9) / 16
+          : window.innerHeight;
+      canvas.width = Math.max(1, Math.round(w * dpr));
+      canvas.height = Math.max(1, Math.round(h * dpr));
       drawFrame(Math.max(0, lastDrawnRef.current));
     };
 
@@ -153,12 +164,15 @@ export function StoryScrollCanvas() {
       if (reducedMotion || !sectionRef.current) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+      ScrollTrigger.config({ ignoreMobileResize: true });
+
       const trigger = ScrollTrigger.create({
         trigger: sectionRef.current,
         start: "top top",
-        end: "+=280%",
+        end: () => (window.innerWidth < 1024 ? "+=180%" : "+=280%"),
         pin: true,
         scrub: 0.35,
+        invalidateOnRefresh: true,
         onUpdate: (self) => {
           const idx = Math.min(
             TOTAL_FRAMES - 1,
@@ -180,29 +194,30 @@ export function StoryScrollCanvas() {
 
   if (reducedMotion) {
     return (
-      <div className="bg-cream">
+      <div className="bg-cream pt-16 lg:pt-0">
         {STORY_SCENES.map((scene, i) => {
           const stillIdx = i === 0 ? "0015" : i === 1 ? "0085" : "0135";
           return (
             <section
               key={scene.num}
-              className="relative flex min-h-svh items-end overflow-hidden border-b border-gold/25 bg-cream"
+              className="relative flex flex-col overflow-hidden border-b border-gold/25 bg-cream lg:min-h-svh lg:flex-row lg:items-end"
             >
+              {/* Full 16:9 image on mobile/tablet; full-bleed background on desktop */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={`/frames/story/${stillIdx}.webp`}
                 alt={scene.headline}
-                className="absolute inset-0 h-full w-full object-cover"
+                className="aspect-[16/9] w-full object-contain bg-cream lg:absolute lg:inset-0 lg:aspect-auto lg:h-full lg:object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-cream/92 via-cream/50 to-transparent" />
-              <div className="relative z-10 mx-auto w-full max-w-[1440px] px-5 pb-16 sm:px-8 lg:px-14">
-                <span className="font-heading text-5xl font-light text-gold">
+              <div className="hidden lg:absolute lg:inset-0 lg:block lg:bg-gradient-to-r lg:from-cream/92 lg:via-cream/50 lg:to-transparent" />
+              <div className="relative z-10 mx-auto w-full max-w-[1440px] px-5 py-8 sm:px-8 lg:px-14 lg:pb-16 lg:pt-0">
+                <span className="font-heading text-4xl font-light text-gold lg:text-5xl">
                   {scene.num}
                 </span>
-                <h2 className="mt-2 font-heading text-5xl font-bold text-coffee">
+                <h2 className="mt-2 font-heading text-3xl font-bold text-coffee sm:text-4xl lg:text-5xl">
                   {scene.headline}
                 </h2>
-                <p className="mt-3 max-w-[26rem] text-base text-coffee/85">
+                <p className="mt-2.5 max-w-[26rem] text-sm text-coffee/85 lg:mt-3 lg:text-base">
                   {scene.caption}
                 </p>
               </div>
@@ -220,33 +235,37 @@ export function StoryScrollCanvas() {
       <section
         ref={sectionRef}
         aria-label="From Bean to Tumbler scroll story"
-        className="relative h-svh w-full overflow-hidden bg-cream"
+        className="relative flex min-h-svh w-full flex-col overflow-hidden bg-cream pt-16 lg:block lg:h-svh lg:pt-0"
       >
-        {/* Full-screen pinned canvas drawing surprise-story.mp4 WebP frames */}
-        <canvas
-          ref={canvasRef}
-          aria-hidden="true"
-          className="absolute inset-0 h-full w-full"
-        />
+        {/* Mobile/tablet: exact 16:9 full-width canvas below header (no zoom/crop). Desktop: full-screen background */}
+        <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-cream lg:absolute lg:inset-0 lg:aspect-auto lg:h-full">
+          <canvas
+            ref={canvasRef}
+            aria-hidden="true"
+            className="block h-full w-full"
+          />
+          {/* Soft left cream readability wash on desktop only */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden lg:absolute lg:inset-0 lg:block lg:bg-gradient-to-r lg:from-cream/90 lg:via-cream/25 lg:to-transparent"
+          />
+        </div>
 
-        {/* Soft left cream readability wash so HTML headlines stay crystal crisp */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-cream/90 via-cream/42 to-transparent sm:via-cream/25"
-        />
-
-        {/* HTML headlines & step number overlaid on top (never baked into frames) */}
-        <div className="relative z-10 mx-auto flex h-full w-full max-w-[1440px] flex-col justify-between px-5 pb-10 pt-24 sm:px-8 lg:justify-center lg:px-14">
+        {/* Mobile/tablet: headline, caption & step indicator cleanly below the 16:9 frame. Desktop: overlaid on left */}
+        <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-between px-5 pb-8 pt-6 sm:px-8 sm:pt-8 lg:h-full lg:justify-center lg:px-14 lg:pb-10 lg:pt-24">
           <div className="max-w-[30rem] transition-opacity duration-300">
-            <h2 className="font-heading text-[clamp(2.5rem,5.4vw,4.6rem)] font-bold leading-[1.03] tracking-[-0.02em] text-coffee">
+            <h2 className="font-heading text-3xl font-bold leading-[1.06] tracking-[-0.02em] text-coffee sm:text-4xl lg:text-[clamp(2.5rem,5.4vw,4.6rem)] lg:leading-[1.03]">
               {scene.headline}
             </h2>
-            <p className="mt-4 max-w-[24rem] text-sm leading-relaxed text-coffee/85 sm:text-base">
+            <p className="mt-3 max-w-[24rem] text-sm leading-relaxed text-coffee/85 sm:text-base lg:mt-4">
               {scene.caption}
+            </p>
+            <p className="mt-4 text-xs font-medium uppercase tracking-[0.18em] text-coffee/55 lg:hidden">
+              Scroll to play story
             </p>
           </div>
 
-          <div className="flex items-end justify-between lg:absolute lg:inset-x-0 lg:bottom-8 lg:mx-auto lg:max-w-[1440px] lg:px-14">
+          <div className="mt-8 flex items-end justify-between lg:absolute lg:inset-x-0 lg:bottom-8 lg:mx-auto lg:mt-0 lg:max-w-[1440px] lg:px-14">
             <span
               aria-live="polite"
               className="font-heading text-5xl font-light text-gold sm:text-6xl lg:text-7xl"

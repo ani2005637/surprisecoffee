@@ -24,18 +24,33 @@ function ProductDetailInner({ id }: { id: string }) {
   }
 
   const initialSizeParam = searchParams.get("size");
-  const initialIdx = Math.max(
-    0,
-    product.sizes.findIndex((s) => s.label === initialSizeParam)
-  );
-  const [selectedIdx, setSelectedIdx] = useState(initialIdx);
-  const [form, setForm] = useState<GrindForm>("Ground");
-  const [grindSize, setGrindSize] = useState<GrindSize>("Medium");
+  const matchedIdx = product.sizes.findIndex((s) => s.label === initialSizeParam);
+  const initialIdx: number | null =
+    product.sizes.length === 1 ? 0 : matchedIdx >= 0 ? matchedIdx : null;
 
-  const activeSize = product.sizes[selectedIdx] ?? product.sizes[0];
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(initialIdx);
+  const [form, setForm] = useState<GrindForm | null>(null);
+  const [grindSize, setGrindSize] = useState<GrindSize | null>(null);
+
+  const activeSize =
+    selectedIdx !== null ? product.sizes[selectedIdx] : product.sizes[0];
   const activeImage = activeSize.image ?? product.image;
+
+  const requireOptionMessage =
+    product.sizes.length > 1 && selectedIdx === null
+      ? "Please choose a size first."
+      : product.supportsGrindOptions && !form
+      ? "Please choose Ground or Whole bean first."
+      : product.supportsGrindOptions && form === "Ground" && !grindSize
+      ? "Please choose a grind size (Coarse, Medium, or Fine)."
+      : null;
+
   const bagSizeLabel = product.supportsGrindOptions
-    ? formatBlendOption(form, grindSize)
+    ? form === "Whole bean"
+      ? formatBlendOption("Whole bean", "Medium")
+      : form === "Ground" && grindSize
+      ? formatBlendOption("Ground", grindSize)
+      : "500 g"
     : activeSize.label;
 
   return (
@@ -105,7 +120,10 @@ function ProductDetailInner({ id }: { id: string }) {
                       <button
                         key={opt}
                         type="button"
-                        onClick={() => setForm(opt)}
+                        onClick={() => {
+                          setForm(opt);
+                          if (opt === "Whole bean") setGrindSize(null);
+                        }}
                         aria-pressed={selected}
                         className={`flex-1 rounded-md border px-4 py-2 text-sm font-medium transition-colors ${
                           selected
@@ -157,6 +175,7 @@ function ProductDetailInner({ id }: { id: string }) {
               size={bagSizeLabel}
               price={activeSize.price}
               image={activeImage}
+              requireOptionMessage={requireOptionMessage}
             />
           </div>
 

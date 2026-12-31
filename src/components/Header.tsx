@@ -20,6 +20,12 @@ export function Header() {
   );
   const items = useCartStore((s) => s.items);
   const bagBounceTick = useCartStore((s) => s.bagBounceTick);
+  const setMiniCartOpen = useCartStore((s) => s.setMiniCartOpen);
+  const pruneInvalidItems = useCartStore((s) => s.pruneInvalidItems);
+
+  useEffect(() => {
+    pruneInvalidItems();
+  }, [pruneInvalidItems]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > window.innerHeight * 0.72);
@@ -92,18 +98,19 @@ export function Header() {
             animate={bagBounceTick > 0 ? { scale: [1, 1.18, 0.96, 1] } : {}}
             transition={{ duration: 0.42, ease: "easeOut" }}
           >
-            <Link
-              id="header-bag-button"
-              href="/bag"
-              aria-label={`Bag with ${count} items`}
+            <button
+              id="header-cart-button"
+              type="button"
+              onClick={() => setMiniCartOpen(true)}
+              aria-label={`Cart with ${count} items`}
               className={`inline-flex items-center rounded-full px-5 py-2 text-[13px] font-medium transition-colors ${
                 overDarkHero
                   ? "bg-cream text-coffee hover:bg-gold"
                   : "bg-coffee text-cream hover:bg-gold hover:text-coffee"
               }`}
             >
-              Bag {count}
-            </Link>
+              Cart {count}
+            </button>
           </motion.div>
         </nav>
 

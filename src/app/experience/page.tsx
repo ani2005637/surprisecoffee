@@ -76,24 +76,24 @@ export default function ExperiencePage() {
           return (
             <section
               key={scene.headline}
-              className="mx-auto grid max-w-[1440px] grid-cols-1 items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16 lg:px-14 lg:py-20"
+              className="mx-auto grid max-w-[1440px] grid-cols-1 items-center gap-6 px-5 py-10 sm:gap-10 sm:px-8 sm:py-16 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16 lg:px-14 lg:py-20"
             >
               <div>
-                <span className="font-heading text-5xl font-light text-gold sm:text-6xl">
+                <span className="font-heading text-4xl font-light text-gold sm:text-5xl lg:text-6xl">
                   {num}
                 </span>
-                <h2 className="mt-3 font-heading text-4xl font-bold leading-[1.06] text-coffee sm:text-5xl">
+                <h2 className="mt-2 font-heading text-3xl font-bold leading-[1.08] text-coffee sm:mt-3 sm:text-4xl lg:text-5xl">
                   {scene.headline}
                 </h2>
                 <Link
                   href="/filter-coffee"
-                  className="mt-7 inline-flex min-h-11 items-center justify-center rounded-full bg-coffee px-7 py-2.5 text-sm font-semibold text-cream transition-colors hover:bg-gold hover:text-coffee"
+                  className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-coffee px-7 py-2.5 text-sm font-semibold text-cream transition-colors hover:bg-gold hover:text-coffee sm:mt-7"
                 >
                   Shop coffee
                 </Link>
               </div>
 
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border border-gold/25 bg-kraft/15">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-gold/25 bg-kraft/15 sm:rounded-3xl">
                 {scene.video ? (
                   <video
                     src={scene.video}

@@ -10,28 +10,23 @@ interface AddToBagProps {
   size: string;
   price: number;
   image: string | null;
+  requireOptionMessage?: string | null;
   className?: string;
 }
 
 type Status = "idle" | "adding" | "added";
 
-/**
- * Exact Add to bag animation timeline from PDF page 6:
- * 0 ms: spinner + "Adding..." (disabled against double click)
- * 100-800 ms: shrinking copy flies on a curve to the Bag icon
- * 800 ms: bag bounces + count rises
- * 900 ms: button turns Leaf green (#2F7D3B) "Added to bag" + mini cart drops
- * 3.5 s: button resets to normal
- */
 export function AddToBag({
   productId,
   name,
   size,
   price,
   image,
+  requireOptionMessage = null,
   className = "",
 }: AddToBagProps) {
   const [status, setStatus] = useState<Status>("idle");
+  const [validationError, setValidationError] = useState<string | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const resetTimer = useRef<number | null>(null);
   const addItem = useCartStore((s) => s.addItem);
@@ -47,19 +42,25 @@ export function AddToBag({
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
-    const bagEl =
-      document.getElementById("header-bag-button") ??
-      document.querySelector('a[href="/bag"]');
-    const originEl =
-      document.getElementById("product-viewer-card") ?? buttonRef.current;
+    const cartEl =
+      document.getElementById("header-cart-button") ??
+      document.getElementById("header-bag-button");
 
-    if (reduced || !bagEl || !originEl) {
-      window.setTimeout(onArrive, 300);
+    // Launch from the closest product card's image (so multi-card pages fly from the clicked item)
+    const cardEl = buttonRef.current?.closest("article");
+    const cardImg = cardEl?.querySelector("img") ?? null;
+    const originEl =
+      cardImg ??
+      document.getElementById("product-viewer-card") ??
+      buttonRef.current;
+
+    if (reduced || !cartEl || !originEl) {
+      onArrive();
       return;
     }
 
     const startRect = originEl.getBoundingClientRect();
-    const endRect = bagEl.getBoundingClientRect();
+    const endRect = cartEl.getBoundingClientRect();
 
     const flyer = document.createElement("div");
     flyer.setAttribute("aria-hidden", "true");
@@ -71,7 +72,7 @@ export function AddToBag({
       width: 72px;
       height: 88px;
       border-radius: 12px;
-      background: #CBA673;
+      background: #F7F1E6;
       border: 1px solid #B5994E;
       box-shadow: 0 18px 34px rgba(43, 26, 16, 0.25);
       pointer-events: none;
@@ -105,14 +106,14 @@ export function AddToBag({
     document.body.appendChild(flyer);
 
     const startX = startRect.left + startRect.width * 0.5 - 36;
-    const startY = startRect.top + startRect.height * 0.4 - 44;
+    const startY = startRect.top + startRect.height * 0.45 - 44;
     const endX = endRect.left + endRect.width * 0.5 - 36;
     const endY = endRect.top + endRect.height * 0.5 - 44;
     const ctrlX = (startX + endX) * 0.5;
     const ctrlY = Math.min(startY, endY) - 110;
 
-    const delay = 100;
-    const duration = 700;
+    const delay = 80;
+    const duration = 640;
     const t0 = performance.now() + delay;
 
     const frame = (now: number) => {
@@ -143,42 +144,54 @@ export function AddToBag({
 
   const handleClick = () => {
     if (status !== "idle") return;
+    if (requireOptionMessage) {
+      setValidationError(requireOptionMessage);
+      return;
+    }
+    setValidationError(null);
     setStatus("adding");
 
     launchFlyer(() => {
       addItem({ productId, name, size, price, image });
-      window.setTimeout(() => {
-        setStatus("added");
-        resetTimer.current = window.setTimeout(() => setStatus("idle"), 2600);
-      }, 100);
+      setStatus("added");
+      resetTimer.current = window.setTimeout(() => setStatus("idle"), 2000);
     });
   };
 
+  const showError = Boolean(requireOptionMessage && validationError);
+
   return (
-    <button
-      ref={buttonRef}
-      type="button"
-      onClick={handleClick}
-      disabled={status !== "idle"}
-      className={`inline-flex min-h-12 min-w-[190px] items-center justify-center gap-2 rounded-full px-8 py-3 text-sm font-semibold transition-colors ${
-        status === "added"
-          ? "bg-leaf text-cream"
-          : status === "adding"
-          ? "cursor-wait bg-coffee/85 text-cream"
-          : "bg-coffee text-cream hover:bg-gold hover:text-coffee"
-      } ${className}`}
-    >
-      {status === "adding" && (
-        <>
-          <span
-            aria-hidden="true"
-            className="h-4 w-4 animate-spin rounded-full border-2 border-cream/40 border-t-cream"
-          />
-          Adding...
-        </>
+    <div className="w-full">
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={handleClick}
+        disabled={status !== "idle"}
+        className={`inline-flex min-h-12 min-w-[190px] items-center justify-center gap-2 rounded-full px-8 py-3 text-sm font-semibold transition-colors ${
+          status === "added"
+            ? "bg-leaf text-cream"
+            : status === "adding"
+            ? "cursor-wait bg-coffee/85 text-cream"
+            : "bg-coffee text-cream hover:bg-gold hover:text-coffee"
+        } ${className}`}
+      >
+        {status === "adding" && (
+          <>
+            <span
+              aria-hidden="true"
+              className="h-4 w-4 animate-spin rounded-full border-2 border-cream/40 border-t-cream"
+            />
+            Adding...
+          </>
+        )}
+        {status === "added" && "Added to cart ✓"}
+        {status === "idle" && "Add to cart"}
+      </button>
+      {showError && (
+        <p role="alert" className="mt-2 text-xs font-medium text-coffee">
+          {requireOptionMessage}
+        </p>
       )}
-      {status === "added" && "Added to bag ✓"}
-      {status === "idle" && "Add to bag"}
-    </button>
+    </div>
   );
 }

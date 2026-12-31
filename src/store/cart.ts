@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { isValidProductId } from "@/data/products";
 
 export interface CartItem {
   productId: string;
@@ -18,8 +19,23 @@ interface CartStore {
   addItem: (item: Omit<CartItem, "quantity">) => void;
   updateQty: (productId: string, size: string, delta: number) => void;
   removeItem: (productId: string, size: string) => void;
+  pruneInvalidItems: () => void;
   clear: () => void;
   setMiniCartOpen: (open: boolean) => void;
+}
+
+function filterValidItems(items: CartItem[]): CartItem[] {
+  if (!Array.isArray(items)) return [];
+  return items.filter(
+    (item) =>
+      item &&
+      typeof item.productId === "string" &&
+      isValidProductId(item.productId) &&
+      typeof item.quantity === "number" &&
+      item.quantity > 0 &&
+      typeof item.price === "number" &&
+      Number.isFinite(item.price)
+  );
 }
 
 export const useCartStore = create<CartStore>()(
@@ -31,19 +47,18 @@ export const useCartStore = create<CartStore>()(
       bagBounceTick: 0,
       addItem: (incoming) =>
         set((state) => {
-          const idx = state.items.findIndex(
+          const valid = filterValidItems(state.items);
+          const idx = valid.findIndex(
             (i) => i.productId === incoming.productId && i.size === incoming.size
           );
-          const nextItems =
-            idx >= 0
-              ? state.items.map((i, k) =>
-                  k === idx ? { ...i, quantity: i.quantity + 1 } : i
-                )
-              : [...state.items, { ...incoming, quantity: 1 }];
           const updated: CartItem =
             idx >= 0
-              ? { ...state.items[idx], quantity: state.items[idx].quantity + 1 }
+              ? { ...valid[idx], quantity: valid[idx].quantity + 1 }
               : { ...incoming, quantity: 1 };
+          const nextItems =
+            idx >= 0
+              ? valid.map((i, k) => (k === idx ? updated : i))
+              : [...valid, updated];
           return {
             items: nextItems,
             lastAdded: updated,
@@ -53,7 +68,7 @@ export const useCartStore = create<CartStore>()(
         }),
       updateQty: (productId, size, delta) =>
         set((state) => ({
-          items: state.items
+          items: filterValidItems(state.items)
             .map((i) =>
               i.productId === productId && i.size === size
                 ? { ...i, quantity: i.quantity + delta }
@@ -63,16 +78,29 @@ export const useCartStore = create<CartStore>()(
         })),
       removeItem: (productId, size) =>
         set((state) => ({
-          items: state.items.filter(
+          items: filterValidItems(state.items).filter(
             (i) => !(i.productId === productId && i.size === size)
           ),
         })),
+      pruneInvalidItems: () =>
+        set((state) => {
+          const cleaned = filterValidItems(state.items);
+          if (cleaned.length === state.items.length) return state;
+          return { items: cleaned };
+        }),
       clear: () => set({ items: [], lastAdded: null, miniCartOpen: false }),
       setMiniCartOpen: (miniCartOpen) => set({ miniCartOpen }),
     }),
     {
       name: "surprise-coffee-bag",
-      partialize: (state) => ({ items: state.items }),
+      partialize: (state) => ({ items: filterValidItems(state.items) }),
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        const cleaned = filterValidItems(state.items);
+        if (cleaned.length !== state.items.length) {
+          state.pruneInvalidItems();
+        }
+      },
     }
   )
 );

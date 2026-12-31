@@ -14,9 +14,21 @@ import {
 } from "@/data/products";
 
 export function BlendCard({ blend }: { blend: ProductItem }) {
-  const [form, setForm] = useState<GrindForm>("Ground");
-  const [grindSize, setGrindSize] = useState<GrindSize>("Medium");
-  const variantLabel = formatBlendOption(form, grindSize);
+  const [form, setForm] = useState<GrindForm | null>(null);
+  const [grindSize, setGrindSize] = useState<GrindSize | null>(null);
+
+  const requireOptionMessage = !form
+    ? "Please choose Ground or Whole bean first."
+    : form === "Ground" && !grindSize
+    ? "Please choose a grind size (Coarse, Medium, or Fine)."
+    : null;
+
+  const variantLabel =
+    form === "Whole bean"
+      ? formatBlendOption("Whole bean", "Medium")
+      : form === "Ground" && grindSize
+      ? formatBlendOption("Ground", grindSize)
+      : "500 g";
 
   return (
     <article className="flex flex-col rounded-2xl border border-gold/35 bg-cream p-6 transition-colors hover:border-gold">
@@ -82,7 +94,10 @@ export function BlendCard({ blend }: { blend: ProductItem }) {
               <button
                 key={opt}
                 type="button"
-                onClick={() => setForm(opt)}
+                onClick={() => {
+                  setForm(opt);
+                  if (opt === "Whole bean") setGrindSize(null);
+                }}
                 aria-pressed={active}
                 className={`flex-1 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
                   active
@@ -128,6 +143,7 @@ export function BlendCard({ blend }: { blend: ProductItem }) {
           size={variantLabel}
           price={blend.sizes[0].price}
           image={blend.image}
+          requireOptionMessage={requireOptionMessage}
           className="w-full min-w-0 px-5"
         />
         <Link

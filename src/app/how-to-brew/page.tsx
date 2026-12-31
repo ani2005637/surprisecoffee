@@ -2,21 +2,21 @@ import { BREW_STEPS, BREW_TIPS } from "@/data/products";
 
 export default function HowToBrewPage() {
   return (
-    <div className="mx-auto max-w-[1440px] px-5 pb-20 pt-28 sm:px-8 lg:px-14 lg:pb-24 lg:pt-32">
+    <div className="mx-auto max-w-[1440px] px-5 pb-14 pt-24 sm:px-8 sm:pb-20 sm:pt-28 lg:px-14 lg:pb-24 lg:pt-32">
       <div className="max-w-[38rem]">
         <p className="text-xs font-medium uppercase tracking-[0.2em] text-gold">
           Four Steps
         </p>
-        <h1 className="mt-2 font-heading text-5xl font-bold text-coffee sm:text-6xl">
+        <h1 className="mt-2 font-heading text-4xl font-bold text-coffee sm:text-5xl lg:text-6xl">
           How to Brew
         </h1>
       </div>
 
-      <ol className="mt-14 grid grid-cols-1 gap-8 md:grid-cols-2">
+      <ol className="mt-8 grid grid-cols-1 gap-5 sm:mt-14 sm:gap-8 md:grid-cols-2">
         {BREW_STEPS.map((step) => (
           <li
             key={step.number}
-            className="flex flex-col overflow-hidden rounded-3xl border border-gold/30 bg-cream"
+            className="flex flex-col overflow-hidden rounded-2xl border border-gold/30 bg-cream sm:rounded-3xl"
           >
             {step.image ? (
               <div className="aspect-[4/3] w-full overflow-hidden bg-kraft/20">
@@ -39,11 +39,11 @@ export default function HowToBrewPage() {
               </div>
             )}
 
-            <div className="p-7">
+            <div className="p-5 sm:p-7">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">
                 Step 0{step.number}
               </p>
-              <p className="mt-2 text-base leading-relaxed text-coffee">
+              <p className="mt-2 text-sm leading-relaxed text-coffee sm:text-base">
                 {step.text}
               </p>
             </div>
@@ -53,22 +53,22 @@ export default function HowToBrewPage() {
 
       <section
         aria-labelledby="brew-tips-heading"
-        className="mt-14 rounded-3xl border border-gold/35 bg-kraft/15 p-8 sm:p-10"
+        className="mt-10 rounded-2xl border border-gold/35 bg-kraft/15 p-5 sm:mt-14 sm:rounded-3xl sm:p-8 lg:p-10"
       >
         <p className="text-xs font-medium uppercase tracking-[0.2em] text-gold">
           Brewing Tips
         </p>
         <h2
           id="brew-tips-heading"
-          className="mt-2 font-heading text-3xl font-bold text-coffee sm:text-4xl"
+          className="mt-2 font-heading text-2xl font-bold text-coffee sm:text-3xl lg:text-4xl"
         >
           Tips for a balanced decoction
         </h2>
-        <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <ul className="mt-5 grid grid-cols-1 gap-3 sm:mt-6 sm:gap-4 md:grid-cols-3">
           {BREW_TIPS.map((tip) => (
             <li
               key={tip}
-              className="rounded-2xl border border-gold/30 bg-cream p-5 text-sm leading-relaxed text-coffee/90"
+              className="rounded-xl border border-gold/30 bg-cream p-4 text-sm leading-relaxed text-coffee/90 sm:rounded-2xl sm:p-5"
             >
               {tip}
             </li>
